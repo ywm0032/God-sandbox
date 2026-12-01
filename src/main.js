@@ -1,25 +1,67 @@
-import {SIZE,tiles,generate,paint,save,load} from './world.js';
+import {SIZE,generate,save,load} from './world.js';
 import {render} from './render.js';
+import {powers,prepare,snapshot,restore,applyPower,iconFor} from './powers.js';
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d');
-let world=generate(12345),camera={x:0,y:0,zoom:6},active=false,paused=false,speed=1,brush=-1,last=0;
+let world=prepare(generate(12345)),camera={x:0,y:0,zoom:6},active=false,paused=false,speed=1,last=0;
+let selected=powers[0],category='World',radius=2,shape='circle',undo=[],redo=[],cursor=null,stroke=null,pinch=null;
+const pointers=new Map();
 function resize(){canvas.width=innerWidth;canvas.height=innerHeight;ctx.imageSmoothingEnabled=false}
-function center(){camera.zoom=Math.max(3,Math.floor(Math.min(canvas.width,canvas.height)/SIZE));camera.x=(canvas.width-SIZE*camera.zoom)/2;camera.y=(canvas.height-SIZE*camera.zoom)/2}
+function center(){camera.zoom=Math.max(2,Math.floor(Math.min(canvas.width,canvas.height)/SIZE));camera.x=(canvas.width-SIZE*camera.zoom)/2;camera.y=(canvas.height-SIZE*camera.zoom)/2}
 addEventListener('resize',resize);resize();center();
-function start(w){world=w;active=true;paused=false;$('pause').textContent='Pause';$('start').hidden=true;$('toolbar').hidden=false;center()}
+function buttons(){ $('undo').disabled=!undo.length;$('redo').disabled=!redo.length }
+function start(w){world=prepare(w);active=true;paused=false;undo=[];redo=[];buttons();$('pause').textContent='Pause';$('start').hidden=true;$('toolbar').hidden=false;center()}
 $('new').onclick=()=>start(generate(Number($('seed').value)||12345));
 $('load').onclick=()=>{try{const w=load();if(w)start(w);else $('notice').textContent='No saved world.'}catch{$('notice').textContent='Save could not be loaded.'}};
-$('menu').onclick=()=>{active=false;$('start').hidden=false;$('toolbar').hidden=true};
-$('save').onclick=()=>{try{save(world);$('stats').textContent='Saved';}catch{alert('Unable to save world.')}};
+$('menu').onclick=()=>{active=false;stroke=null;pointers.clear();pinch=null;$('start').hidden=false;$('toolbar').hidden=true};
+$('save').onclick=()=>{try{save(world);$('tool-info').textContent='World saved'}catch{$('tool-info').textContent='Save failed'}};
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'};
 $('speed').onclick=()=>{const speeds=[1,2,5,10];speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];$('speed').textContent=speed+'×'};
-function zoom(f,x=canvas.width/2,y=canvas.height/2){const old=camera.zoom;camera.zoom=Math.max(2,Math.min(32,Math.round(old*f)));camera.x=x-(x-camera.x)*camera.zoom/old;camera.y=y-(y-camera.y)*camera.zoom/old}
+function zoom(f,x=canvas.width/2,y=canvas.height/2){const old=camera.zoom;camera.zoom=Math.max(1.5,Math.min(32,old*f));camera.x=x-(x-camera.x)*camera.zoom/old;camera.y=y-(y-camera.y)*camera.zoom/old}
 $('plus').onclick=()=>zoom(1.4);$('minus').onclick=()=>zoom(.7);
-for(const [i,name] of ['Pan',...tiles].entries()){const b=document.createElement('button');b.textContent=name;b.setAttribute('aria-pressed',String(i===0));b.onclick=()=>{brush=i-1;for(const other of $('brushes').children)other.setAttribute('aria-pressed',String(other===b))};$('brushes').append(b)}
-let pointer=null;
-function apply(e){paint(world,Math.floor((e.clientX-camera.x)/camera.zoom),Math.floor((e.clientY-camera.y)/camera.zoom),brush)}
-canvas.onpointerdown=e=>{if(!active||pointer)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);if(brush>=0)apply(e)};
-canvas.onpointermove=e=>{if(!pointer||pointer.id!==e.pointerId)return;if(brush>=0)apply(e);else{camera.x+=e.clientX-pointer.x;camera.y+=e.clientY-pointer.y}pointer.x=e.clientX;pointer.y=e.clientY};
-canvas.onpointerup=canvas.onpointercancel=e=>{if(pointer?.id===e.pointerId)pointer=null};
+function toolbar(){
+ $('categories').replaceChildren();$('brushes').replaceChildren();
+ for(const group of ['World','Biomes','Nature']){
+ const b=document.createElement('button');b.textContent=group;b.setAttribute('aria-pressed',String(group===category));
+ b.onclick=()=>{category=group;selected=powers.find(p=>p.group===group);toolbar()};$('categories').append(b);
+ }
+ for(const p of powers.filter(p=>p.group===category)){
+ const b=document.createElement('button');b.append(iconFor(p),document.createTextNode(p.name));b.setAttribute('aria-pressed',String(p===selected));b.title=p.name;
+ b.onclick=()=>{selected=p;for(const child of $('brushes').children)child.setAttribute('aria-pressed',String(child===b));$('tool-info').textContent=p.name};$('brushes').append(b);
+ }
+ $('tool-info').textContent=selected.name;
+}
+toolbar();buttons();
+$('radius').oninput=e=>{radius=Number(e.target.value);$('radius-value').textContent=radius};
+$('shape').onclick=()=>{shape=shape==='circle'?'square':'circle';$('shape').textContent=shape==='circle'?'Circle':'Square'};
+function push(){undo.push(snapshot(world));if(undo.length>20)undo.shift();redo=[];buttons()}
+$('undo').onclick=()=>{if(undo.length){redo.push(snapshot(world));restore(world,undo.pop());buttons()}};
+$('redo').onclick=()=>{if(redo.length){undo.push(snapshot(world));restore(world,redo.pop());buttons()}};
+function cell(x,y){return {x:Math.floor((x-camera.x)/camera.zoom),y:Math.floor((y-camera.y)/camera.zoom)}}
+function drawTo(x,y){
+ const c=cell(x,y);if(!stroke)return;
+ const a=stroke.cell||c,dx=c.x-a.x,dy=c.y-a.y,n=Math.max(Math.abs(dx),Math.abs(dy));
+ if(n===0&&stroke.cell)return;
+ for(let i=stroke.cell?1:0;i<=n;i++){const t=n?i/n:0;applyPower(world,selected,Math.round(a.x+dx*t),Math.round(a.y+dy*t),radius,shape)}
+ stroke.cell=c;
+}
+function gesture(){const [a,b]=pointers.values();return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}
+canvas.onpointerdown=e=>{
+ if(!active||pointers.size>=2)return;
+ canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){stroke=null;pinch=gesture();return}
+ stroke={cell:null};if(selected.id!=='pan'){push();drawTo(e.clientX,e.clientY)}
+};
+canvas.onpointermove=e=>{
+ cursor={x:e.clientX,y:e.clientY};
+ const prev=pointers.get(e.pointerId);if(!prev)return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){const next=gesture();if(pinch){camera.x+=next.x-pinch.x;camera.y+=next.y-pinch.y;zoom(next.d/pinch.d,next.x,next.y)}pinch=next;return}
+ if(!stroke)return;
+ if(selected.id==='pan'){camera.x+=e.clientX-prev.x;camera.y+=e.clientY-prev.y}else drawTo(e.clientX,e.clientY);
+};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId);stroke=null;pinch=null;if(e.pointerType!=='mouse')cursor=null};
+canvas.onpointerleave=()=>{cursor=null};
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(active)zoom(e.deltaY<0?1.25:.8,e.clientX,e.clientY)},{passive:false});
-function frame(t){const dt=Math.min(100,t-last);last=t;if(active&&!paused)world.day+=dt*speed/10000;render(ctx,world,camera,canvas.width,canvas.height,t);if(active)$('stats').textContent='Day '+Math.floor(world.day);requestAnimationFrame(frame)}
+function preview(){if(!active||!cursor||selected.id==='pan'||pinch)return;const c=cell(cursor.x,cursor.y),s=camera.zoom;ctx.strokeStyle='#fff5bd';ctx.lineWidth=1;ctx.beginPath();const x=camera.x+(c.x+.5)*s,y=camera.y+(c.y+.5)*s,r=(radius+.5)*s;if(shape==='circle')ctx.arc(x,y,r,0,Math.PI*2);else ctx.rect(x-r,y-r,r*2,r*2);ctx.stroke()}
+function frame(t){const dt=Math.min(100,t-last);last=t;if(active&&!paused)world.day+=dt*speed/10000;render(ctx,world,camera,canvas.width,canvas.height,t);preview();if(active){const c=cursor?cell(cursor.x,cursor.y):null;const i=c&&c.x>=0&&c.y>=0&&c.x<SIZE&&c.y<SIZE?c.y*SIZE+c.x:-1;$('stats').textContent='Day '+Math.floor(world.day)+(i>=0?' · H '+world.elevation[i]+' · M '+world.moisture[i]:'')}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
