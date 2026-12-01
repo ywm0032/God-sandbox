@@ -1,3 +1,4 @@
+import {species,initLife,spawn,tickLife,renderLife,animalIcon} from './life.js';
 import {SIZE,generate,save,load} from './world.js';
 import {render} from './render.js';
 import {powers,prepare,snapshot,restore,applyPower,iconFor} from './powers.js';
@@ -5,11 +6,15 @@ const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext(
 let world=prepare(generate(12345)),camera={x:0,y:0,zoom:6},active=false,paused=false,speed=1,last=0;
 let selected=powers[0],category='World',radius=2,shape='circle',undo=[],redo=[],cursor=null,stroke=null,pinch=null;
 const pointers=new Map();
+initLife(world);
+const animalPowers=species.map(s=>({id:'animal'+s.id,name:s.name,group:'Life',animal:s.id}));
+const allPowers=[...powers,...animalPowers,{id:'inspect',name:'Inspect',group:'Life',icon:'pan',color:'#d4c5a0'}];
+let accumulator=0;
 function resize(){canvas.width=innerWidth;canvas.height=innerHeight;ctx.imageSmoothingEnabled=false}
 function center(){camera.zoom=Math.max(2,Math.floor(Math.min(canvas.width,canvas.height)/SIZE));camera.x=(canvas.width-SIZE*camera.zoom)/2;camera.y=(canvas.height-SIZE*camera.zoom)/2}
 addEventListener('resize',resize);resize();center();
 function buttons(){ $('undo').disabled=!undo.length;$('redo').disabled=!redo.length }
-function start(w){world=prepare(w);active=true;paused=false;undo=[];redo=[];buttons();$('pause').textContent='Pause';$('start').hidden=true;$('toolbar').hidden=false;center()}
+function start(w){world=initLife(prepare(w));accumulator=0;active=true;paused=false;undo=[];redo=[];buttons();$('pause').textContent='Pause';$('start').hidden=true;$('toolbar').hidden=false;center()}
 $('new').onclick=()=>start(generate(Number($('seed').value)||12345));
 $('load').onclick=()=>{try{const w=load();if(w)start(w);else $('notice').textContent='No saved world.'}catch{$('notice').textContent='Save could not be loaded.'}};
 $('menu').onclick=()=>{active=false;stroke=null;pointers.clear();pinch=null;$('start').hidden=false;$('toolbar').hidden=true};
@@ -20,12 +25,12 @@ function zoom(f,x=canvas.width/2,y=canvas.height/2){const old=camera.zoom;camera
 $('plus').onclick=()=>zoom(1.4);$('minus').onclick=()=>zoom(.7);
 function toolbar(){
  $('categories').replaceChildren();$('brushes').replaceChildren();
- for(const group of ['World','Biomes','Nature']){
+ for(const group of ['World','Biomes','Nature','Life']){
  const b=document.createElement('button');b.textContent=group;b.setAttribute('aria-pressed',String(group===category));
- b.onclick=()=>{category=group;selected=powers.find(p=>p.group===group);toolbar()};$('categories').append(b);
+ b.onclick=()=>{category=group;selected=allPowers.find(p=>p.group===group);toolbar()};$('categories').append(b);
  }
- for(const p of powers.filter(p=>p.group===category)){
- const b=document.createElement('button');b.append(iconFor(p),document.createTextNode(p.name));b.setAttribute('aria-pressed',String(p===selected));b.title=p.name;
+ for(const p of allPowers.filter(p=>p.group===category)){
+ const b=document.createElement('button');b.append(p.animal!==undefined?animalIcon(species[p.animal]):iconFor(p),document.createTextNode(p.name));b.setAttribute('aria-pressed',String(p===selected));b.title=p.name;
  b.onclick=()=>{selected=p;for(const child of $('brushes').children)child.setAttribute('aria-pressed',String(child===b));$('tool-info').textContent=p.name};$('brushes').append(b);
  }
  $('tool-info').textContent=selected.name;
@@ -49,6 +54,8 @@ canvas.onpointerdown=e=>{
  if(!active||pointers.size>=2)return;
  canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pointers.size===2){stroke=null;pinch=gesture();return}
+ if(selected.animal!==undefined){const c=cell(e.clientX,e.clientY);const a=spawn(world,selected.animal,c.x+.5,c.y+.5);$('tool-info').textContent=a?'Spawned '+a.name:'Unsuitable habitat or population limit';return}
+ if(selected.id==='inspect'){const c=cell(e.clientX,e.clientY);const a=world.animals.find(a=>Math.hypot(a.x-c.x-.5,a.y-c.y-.5)<2);$('tool-info').textContent=a?a.name+' · '+species[a.species].name+' · Age '+a.age.toFixed(1)+' · Gen '+a.generation+' · Health '+Math.round(a.health)+' · Hunger '+Math.round(a.hunger):'No creature here';return}
  stroke={cell:null};if(selected.id!=='pan'){push();drawTo(e.clientX,e.clientY)}
 };
 canvas.onpointermove=e=>{
@@ -63,5 +70,5 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{pointe
 canvas.onpointerleave=()=>{cursor=null};
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(active)zoom(e.deltaY<0?1.25:.8,e.clientX,e.clientY)},{passive:false});
 function preview(){if(!active||!cursor||selected.id==='pan'||pinch)return;const c=cell(cursor.x,cursor.y),s=camera.zoom;ctx.strokeStyle='#fff5bd';ctx.lineWidth=1;ctx.beginPath();const x=camera.x+(c.x+.5)*s,y=camera.y+(c.y+.5)*s,r=(radius+.5)*s;if(shape==='circle')ctx.arc(x,y,r,0,Math.PI*2);else ctx.rect(x-r,y-r,r*2,r*2);ctx.stroke()}
-function frame(t){const dt=Math.min(100,t-last);last=t;if(active&&!paused)world.day+=dt*speed/10000;render(ctx,world,camera,canvas.width,canvas.height,t);preview();if(active){const c=cursor?cell(cursor.x,cursor.y):null;const i=c&&c.x>=0&&c.y>=0&&c.x<SIZE&&c.y<SIZE?c.y*SIZE+c.x:-1;$('stats').textContent='Day '+Math.floor(world.day)+(i>=0?' · H '+world.elevation[i]+' · M '+world.moisture[i]:'')}requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(100,t-last);last=t;if(active&&!paused){world.day+=dt*speed/10000;accumulator+=dt*speed/1000;while(accumulator>=.1){tickLife(world,.1);accumulator-=.1}}render(ctx,world,camera,canvas.width,canvas.height,t);renderLife(ctx,world,camera,paused?0:world.day*10000);preview();if(active){const c=cursor?cell(cursor.x,cursor.y):null;const i=c&&c.x>=0&&c.y>=0&&c.x<SIZE&&c.y<SIZE?c.y*SIZE+c.x:-1;$('stats').textContent='Day '+Math.floor(world.day)+' · Pop '+world.animals.length+(i>=0?' · H '+world.elevation[i]+' · M '+world.moisture[i]:'')}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
