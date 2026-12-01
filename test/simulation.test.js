@@ -15,3 +15,6 @@ test('invalid imports rejected',()=>assert.throws(()=>decode('{}')));
 
 test('old age removes human and records history',()=>{const w=make();w.grid.fill(3);const h=human(w,80,80);h.age=h.lifespan;tickHumans(w,.1);assert.equal(w.humans.length,0);assert.ok(w.history.some(e=>e.message.includes('old age')))});
 test('child does not gather resources',()=>{const w=make();w.grid.fill(3);const h=human(w,80,80);h.age=5;tickHumans(w,.1);assert.equal(h.task,'Child')});
+
+import {route} from '../src/pathfinding.js';
+test('navigation avoids water',()=>{const w=make();w.grid.fill(3);w.grid[80*SIZE+81]=0;const p=route(w,80,80,82,80);assert.ok(p.length>=4);assert.ok(p.every(a=>w.grid[Math.floor(a.y)*SIZE+Math.floor(a.x)]===3))});
