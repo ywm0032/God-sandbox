@@ -25,8 +25,8 @@ export function tickClimate(w,dt){
  const i=(c.cycle*601+j*43)%(SIZE*SIZE),t=w.grid[i];
  if(t<3||t===5||t===6)continue;
  const temperature=24-Math.abs(Math.floor(i/SIZE)/SIZE-.5)*30-w.elevation[i]*.06+(c.season===3?-15:c.season===1?8:0);
- w.snow[i]=Math.max(0,Math.min(10,(w.snow[i]||0)+(c.regions[Math.floor(Math.floor(i/SIZE)/40)*4+Math.floor((i%SIZE)/40)]==='Snow'&&temperature<2?1:temperature>3?-1:0)));
- const region=Math.floor(Math.floor(i/SIZE)/40)*4+Math.floor((i%SIZE)/40),local=c.regions[region];const wet=['Rain','Storm','Snow'].includes(local);
+ w.snow[i]=Math.max(0,Math.min(10,(w.snow[i]||0)+(c.regions[Math.floor(Math.floor(i/SIZE)/(SIZE/4))*4+Math.floor((i%SIZE)/(SIZE/4))]==='Snow'&&temperature<2?1:temperature>3?-1:0)));
+ const region=Math.floor(Math.floor(i/SIZE)/(SIZE/4))*4+Math.floor((i%SIZE)/(SIZE/4)),local=c.regions[region];const wet=['Rain','Storm','Snow'].includes(local);
  const m=w.moisture[i];
  w.moisture[i]=Math.max(0,Math.min(255,m+(wet?5:local==='Drought'?-8:-1)));
  const r=hash(i,c.cycle,w.seed);
@@ -48,7 +48,7 @@ export function renderClimate(g,w,camera,time){
  for(let i=0;i<n;i++){
  const x=(hash(i,2,1)*W+time*(snow?.015:storm?.13:.06))%W;
  const y=(hash(i,3,1)*H+time*(snow?.035:.45))%H;
- const wx=Math.floor((x-camera.x)/camera.zoom),wy=Math.floor((y-camera.y)/camera.zoom);if(wx<0||wy<0||wx>=SIZE||wy>=SIZE||c.regions[Math.floor(wy/40)*4+Math.floor(wx/40)]!==c.type)continue;
+ const wx=Math.floor((x-camera.x)/camera.zoom),wy=Math.floor((y-camera.y)/camera.zoom);if(wx<0||wy<0||wx>=SIZE||wy>=SIZE||c.regions[Math.floor(wy/(SIZE/4))*4+Math.floor(wx/(SIZE/4))]!==c.type)continue;
  if(snow){g.fillRect(Math.floor(x),Math.floor(y),2,2);g.fillRect(Math.floor(x)-1,Math.floor(y)+1,4,1)}
  else{g.fillRect(Math.floor(x),Math.floor(y),1,6);g.fillRect(Math.floor(x)-1,Math.floor(y)+5,1,4)}
  }
