@@ -5,7 +5,7 @@ import {weatherTypes,seasons,initClimate,setWeather,tickClimate,renderClimate,we
 import {initHumans,human,tickHumans,renderHumans,humanIcon} from './humans.js';
 import {species,initLife,spawn,tickLife,renderLife,animalIcon} from './life.js';
 import {SIZE,setSize,generate,save,load} from './world.js';
-import {render} from './render.js';
+import {render} from './render.js?v=0.8';
 import {powers,prepare,snapshot,restore,applyPower,iconFor} from './powers.js';
 const $=id=>document.getElementById(id),canvas=$('world'),ctx=canvas.getContext('2d');
 let world=prepare(generate(12345)),camera={x:0,y:0,zoom:6},active=false,paused=false,speed=1,last=0;
