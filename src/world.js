@@ -1,12 +1,13 @@
 import {hash,fractal} from './noise.js';
-export const SIZE=160;
+export let SIZE=160;
+export function setSize(n){if(![80,160,240,320].includes(n))throw Error('Unsupported world size');SIZE=n;}
 export const tiles=['Ocean','Shallow','Sand','Grass','Forest','Rock','Snow','Desert','Swamp','Savanna','Tundra','Jungle','Meadow'];
 export const vegetation=[0,0,0,1,2,0,0,4,5,6,3,7,8];
 export function random(seed){
  let n=seed>>>0;
  return()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296};
 }
-export function generate(seed){
+export function generate(seed,size=SIZE){setSize(size);
  const grid=new Uint8Array(SIZE*SIZE),trees=new Uint8Array(grid.length);
  const elevation=new Uint8Array(grid.length),moisture=new Uint8Array(grid.length);
  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
@@ -37,7 +38,7 @@ export function generate(seed){
  const density=[0,0,0,.035,.28,0,0,.025,.16,.065,.035,.36,.09][t];
  if(hash(x,y,seed+201)<density)trees[i]=vegetation[t];
  }
- return {seed,grid,trees,elevation,moisture,day:0};
+ return {size:SIZE,seed,grid,trees,elevation,moisture,day:0};
 }
 export function paint(world,x,y,type,radius=2){
  if(!Number.isInteger(type)||type<0||type>=tiles.length)return;
@@ -58,7 +59,8 @@ export function save(world){
 }
 export function load(){
  const w=JSON.parse(localStorage.getItem('god-sandbox-v1')||'null');
- if(!w||w.grid?.length!==SIZE*SIZE||w.trees?.length!==SIZE*SIZE)return null;
+ if(!w)return null;setSize(w.size||160);
+ if(w.grid?.length!==SIZE*SIZE||w.trees?.length!==SIZE*SIZE)return null;
  for(const k of ['grid','trees','elevation','moisture'])if(w[k]?.length===SIZE*SIZE)w[k]=Uint8Array.from(w[k]);
  return w;
 }
