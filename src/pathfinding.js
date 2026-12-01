@@ -5,7 +5,7 @@ export function route(w,x,y,tx,ty){
  if(!walk(w,x,y))return [];
  const start=y*SIZE+x,queue=[start],prev=new Map([[start,-1]]);
  let end=start,best=Infinity;
- for(let k=0;k<queue.length&&k<1800;k++){
+ for(let k=0;k<queue.length&&k<SIZE*SIZE;k++){
  const i=queue[k],a=i%SIZE,b=Math.floor(i/SIZE),d=Math.abs(a-tx)+Math.abs(b-ty);
  if(d<best){best=d;end=i}if(d===0)break;
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=a+dx,ny=b+dy,j=ny*SIZE+nx;if(walk(w,nx,ny)&&!prev.has(j)){prev.set(j,i);queue.push(j)}}
