@@ -8,7 +8,7 @@ export function initClimate(w){
 }
 export function setWeather(w,type){
  const c=w.climate;c.automatic=type==='Automatic';
- if(!c.automatic)c.type=type;
+ if(!c.automatic){c.type=type;c.regions.fill(type)}
  c.remaining=0;
 }
 export function tickClimate(w,dt){
@@ -48,6 +48,7 @@ export function renderClimate(g,w,camera,time){
  for(let i=0;i<n;i++){
  const x=(hash(i,2,1)*W+time*(snow?.015:storm?.13:.06))%W;
  const y=(hash(i,3,1)*H+time*(snow?.035:.45))%H;
+ const wx=Math.floor((x-camera.x)/camera.zoom),wy=Math.floor((y-camera.y)/camera.zoom);if(wx<0||wy<0||wx>=SIZE||wy>=SIZE||c.regions[Math.floor(wy/40)*4+Math.floor(wx/40)]!==c.type)continue;
  if(snow){g.fillRect(Math.floor(x),Math.floor(y),2,2);g.fillRect(Math.floor(x)-1,Math.floor(y)+1,4,1)}
  else{g.fillRect(Math.floor(x),Math.floor(y),1,6);g.fillRect(Math.floor(x)-1,Math.floor(y)+5,1,4)}
  }
