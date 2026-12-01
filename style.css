@@ -27,3 +27,5 @@ button:disabled{opacity:.45;cursor:default}
 #stats{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media(max-width:600px){#toolbar{--slot:52px;padding:4px}#brushes .power-icon{width:26px;height:26px}#brushes button{font-size:9px}#categories button{min-height:32px}}
 @media(max-height:480px){#toolbar{--slot:44px}#brushes .power-icon{width:22px;height:22px}}
+
+#start{max-height:90dvh;overflow:auto}#start input[type=checkbox]{width:auto;min-height:0}select{font:inherit;color:inherit;background:#222a25;border:3px ridge #858978;padding:8px;max-width:100%}#history-panel{position:fixed;inset:12% 8%;background:#343b32;border:5px ridge #858978;padding:12px;overflow:auto;z-index:10}#history-text{white-space:pre-wrap;overflow-wrap:anywhere}
