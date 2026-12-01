@@ -10,7 +10,7 @@ function event(w,message){w.history.push({day:Math.floor(w.day),message});if(w.h
 export function tickCivilisation(w,dt){
  w.civilClock+=dt;if(w.civilClock<2)return;w.civilClock-=2;
  for(const v of w.villages){
- if(!v.kingdom){v.kingdom=names[(v.id-1)%names.length]+' '+v.id;v.color=colors[(v.id-1)%colors.length];v.farms=[];v.ageIndex=0;v.research=0;v.birthClock=0;event(w,'Founded '+v.kingdom)}
+ if(!v.kingdom){v.kingdom=names[(v.id-1)%names.length]+' '+v.id;v.color=colors[(v.id-1)%colors.length];v.farms=[];v.ageIndex=0;v.research??=0;v.birthClock=0;event(w,'Founded '+v.kingdom)}
  const people=w.humans.filter(h=>h.village===v.id);if(!people.length)continue;
  for(const h of people)h.profession=h.task==='Forage'||h.task==='Hunt'?'Food gatherer':h.task==='Gather wood'?'Forester':h.task==='Gather stone'?'Miner':h.task==='Build'?'Builder':'Citizen';
  if(v.farms.length<Math.min(8,Math.ceil(people.length/2))&&v.wood>=2){
@@ -18,12 +18,13 @@ export function tickCivilisation(w,dt){
  if(valid(w,x,y)&&!v.farms.some(f=>Math.hypot(f.x-x,f.y-y)<2)&&!v.houses.some(f=>Math.hypot(f.x-x,f.y-y)<2)){v.farms.push({x,y,growth:0});v.wood-=2;break}}
  }
  for(const f of v.farms){if(!valid(w,f.x,f.y))continue;const i=Math.floor(f.y)*SIZE+Math.floor(f.x);f.growth+=w.moisture[i]>60?.22:.04;if(f.growth>=1){f.growth=0;v.food+=3}}
- v.research+=people.length*.18+v.houses.length*.12;
+ v.research+=people.filter(h=>h.age>=16).length*.18+v.houses.length*.12;
  const next=thresholds.reduce((a,t,i)=>v.research>=t?i:a,0);
  if(next>v.ageIndex){v.ageIndex=next;event(w,v.kingdom+' entered '+ages[next])}
  v.birthClock+=2;
- if(v.birthClock>=30&&people.filter(h=>h.age>=18).length>=2&&people.length<v.houses.length*4+2&&v.food>=8&&w.humans.length<200){
- const child=human(w,v.x,v.y);if(child){child.village=v.id;child.age=0;v.food-=8;v.birthClock=0;event(w,'Birth in '+v.kingdom)}
+ const adults=people.filter(h=>h.age>=18&&h.age<55&&h.health>60);
+ if(w.laws?.humans!==false&&v.birthClock>=30&&adults.length>=2&&people.length<v.houses.length*4+2&&v.food>=8&&w.humans.length<200){
+ const child=human(w,v.x,v.y);if(child){child.village=v.id;child.age=0;child.parents=adults.slice(0,2).map(h=>h.id);child.generation=1+Math.max(...adults.slice(0,2).map(h=>h.generation||0));v.food-=8;v.birthClock=0;event(w,'Birth in '+v.kingdom)}
  }
  }
 }
