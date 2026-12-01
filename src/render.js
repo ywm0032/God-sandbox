@@ -86,6 +86,7 @@ export function render(ctx,w,camera,width,height,time){
  }
  for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
  const i=y*SIZE+x,v=w.trees[i];
+ if(w.snow?.[i]>0){ctx.fillStyle='rgba(225,240,245,'+(w.snow[i]/15)+')';ctx.fillRect(Math.floor(camera.x+x*s),Math.floor(camera.y+y*s),Math.ceil(s),Math.ceil(s))}
  if(v)plant(ctx,v,Math.floor(camera.x+x*s),Math.floor(camera.y+y*s),s,hash(x,y,w.seed));
  }
 }
