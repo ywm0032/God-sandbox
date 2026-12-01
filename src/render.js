@@ -17,23 +17,25 @@ const plants=[
 ];
 let cache=null,cacheWorld=null,revision=-1;
 function terrain(w){
- const c=document.createElement('canvas');c.width=c.height=SIZE*4;
+ const c=document.createElement('canvas');c.width=c.height=SIZE*8;
  const g=c.getContext('2d');
  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){
- const i=y*SIZE+x,t=w.grid[i],p=palettes[t]||palettes[3],r=hash(x,y,w.seed),px=x*4,py=y*4;
- g.fillStyle=p[r<.2?0:r>.8?2:1];g.fillRect(px,py,4,4);
+ const i=y*SIZE+x,t=w.grid[i],p=palettes[t]||palettes[3],r=hash(x,y,w.seed),px=x*8,py=y*8;
+ g.fillStyle=p[r<.2?0:r>.8?2:1];g.fillRect(px,py,8,8);
+ for(let k=0;k<6;k++){const a=hash(x*8+k,y,w.seed),b=hash(x,y*8+k,w.seed);g.fillStyle=p[k%2?0:2];g.fillRect(px+Math.floor(a*8),py+Math.floor(b*8),k%3===0?2:1,1)}
+ if(t>=3&&t!==5&&t!==6&&r>.65){g.fillStyle=p[0];g.fillRect(px+3,py+4,1,3);g.fillRect(px+2,py+3,1,2);g.fillStyle=p[2];g.fillRect(px+4,py+3,1,2)}
  g.fillStyle=p[r>.5?0:2];g.fillRect(px+Math.floor(r*4),py+Math.floor(hash(y,x,w.seed)*4),1,1);
  if(t===5||t===6){
- g.fillStyle=p[0];g.fillRect(px+2,py+1,2,3);
- g.fillStyle=p[2];g.fillRect(px,py,2,2);
+ g.fillStyle=p[0];g.fillRect(px+4,py+2,4,6);
+ g.fillStyle=p[2];g.fillRect(px,py,4,4);
  }
  if(t===1){
  const land=(a,b)=>a>=0&&b>=0&&a<SIZE&&b<SIZE&&w.grid[b*SIZE+a]>=2;
  g.fillStyle='#9ac4b6';
- if(land(x,y-1))g.fillRect(px,py,4,1);
- if(land(x,y+1))g.fillRect(px,py+3,4,1);
- if(land(x-1,y))g.fillRect(px,py,1,4);
- if(land(x+1,y))g.fillRect(px+3,py,1,4);
+ if(land(x,y-1))g.fillRect(px,py,8,1);
+ if(land(x,y+1))g.fillRect(px,py+7,8,1);
+ if(land(x-1,y))g.fillRect(px,py,1,8);
+ if(land(x+1,y))g.fillRect(px+7,py,1,8);
  }
  }
  return c;
@@ -60,6 +62,7 @@ function plant(ctx,v,x,y,s,r){
  rect(p[0],-1,-3-h,7,5+h);rect(p[0],0,-5-h,5,7+h);
  rect(p[1],0,-4-h,5,4+h);rect(p[1],-2,-2,3,3);
  rect(p[2],0,-4-h,3,2);rect(p[2],3,-2,2,1);
+ for(let k=0;k<7;k++){const a=Math.floor(hash(k,Math.floor(r*1000),v)*5),b=Math.floor(hash(k,v,Math.floor(r*1000))*3);rect(k%2?p[2]:p[0],a,-3-h+b,1,1)}
  if(r>.75)rect('#a5b85c',1,-2,1,1);
  }
 }
