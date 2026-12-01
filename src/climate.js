@@ -4,7 +4,7 @@ export const weatherTypes=['Clear','Rain','Snow','Fog','Storm','Drought','Automa
 export const seasons=['Spring','Summer','Autumn','Winter'];
 export function initClimate(w){
  w.climate??={type:'Clear',automatic:true,remaining:15,elapsed:0,season:0,plantClock:0,cycle:0};
- w.snow??=new Array(SIZE*SIZE).fill(0);return w;
+ w.climate.regions??=Array(16).fill(w.climate.type);w.snow??=new Array(SIZE*SIZE).fill(0);return w;
 }
 export function setWeather(w,type){
  const c=w.climate;c.automatic=type==='Automatic';
@@ -20,14 +20,15 @@ export function tickClimate(w,dt){
  c.plantClock+=dt;
  if(c.plantClock<1)return;
  c.plantClock-=1;c.cycle++;
- const wet=c.type==='Rain'||c.type==='Storm'||c.type==='Snow';
+ for(let k=0;k<16;k++){c.regions[k]=!c.automatic?c.type:hash(k,Math.floor(c.elapsed/15),w.seed)<.3?'Clear':c.type}
  for(let j=0;j<600;j++){
  const i=(c.cycle*601+j*43)%(SIZE*SIZE),t=w.grid[i];
  if(t<3||t===5||t===6)continue;
  const temperature=24-Math.abs(Math.floor(i/SIZE)/SIZE-.5)*30-w.elevation[i]*.06+(c.season===3?-15:c.season===1?8:0);
- w.snow[i]=Math.max(0,Math.min(10,(w.snow[i]||0)+(c.type==='Snow'&&temperature<2?1:temperature>3?-1:0)));
+ w.snow[i]=Math.max(0,Math.min(10,(w.snow[i]||0)+(c.regions[Math.floor(Math.floor(i/SIZE)/40)*4+Math.floor((i%SIZE)/40)]==='Snow'&&temperature<2?1:temperature>3?-1:0)));
+ const region=Math.floor(Math.floor(i/SIZE)/40)*4+Math.floor((i%SIZE)/40),local=c.regions[region];const wet=['Rain','Storm','Snow'].includes(local);
  const m=w.moisture[i];
- w.moisture[i]=Math.max(0,Math.min(255,m+(wet?5:c.type==='Drought'?-8:-1)));
+ w.moisture[i]=Math.max(0,Math.min(255,m+(wet?5:local==='Drought'?-8:-1)));
  const r=hash(i,c.cycle,w.seed);
  if(!w.trees[i]&&vegetation[t]&&m>75&&r<.035*(c.season===0?2:1))w.trees[i]=vegetation[t];
  else if(w.trees[i]&&m<25&&r<.025)w.trees[i]=0;
