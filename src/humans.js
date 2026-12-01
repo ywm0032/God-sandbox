@@ -39,6 +39,7 @@ export function tickHumans(w,dt){
  h.age+=dt/30;h.hunger=Math.min(100,h.hunger+dt*.45);h.energy=Math.max(0,h.energy-dt*.35);h.timer-=dt;
  if(h.hunger>85||!land(w,h.x,h.y))h.health-=dt;else h.health=Math.min(100,h.health+dt*.1);
  if(h.age>85)h.health=0;
+ if(h.age<12){h.task='Child';if(h.hunger>35&&v.food>=1){v.food--;h.hunger=Math.max(0,h.hunger-45)}continue}
  if(h.timer<=0){choose(w,h,v);h.timer=4}
  if(h.task==='Rest'){h.energy=Math.min(100,h.energy+dt*8);continue}
  if(h.task==='Hunt'){const a=w.animals.find(a=>a.id===h.target?.animal&&a.health>0);if(!a){h.timer=0;continue}h.target.x=a.x;h.target.y=a.y}
