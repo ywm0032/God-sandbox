@@ -44,19 +44,21 @@ export function sprite(ctx,s,x,y,u,dir=1,phase=0){
  const c=s.color,d='#3e3932',light='#ffffff45';
  r('#17261d55',-5,2,11,2);
  if(s.body==='fish'){r(d,-4,-3,8,5);r(c,-3,-4,7,6);r(c,-6,-3,3,4);r(light,-2,-3,4,1);r('#182526',2,-2,1,1);ctx.restore();return}
- if(s.body==='bird'){r(d,-3,-3,6,5);r(c,-3,-4,6,5);r(c,1,-6,3,4);r('#d9a04a',4,-4,2,1);r('#272922',3,-5,1,1);r(light,-2,-3,3,2);r('#b48743',-1,1,1,2);r('#b48743',1,1,1,2);ctx.restore();return}
+ if(s.body==='bird'){r(d,-3,-3,6,5);r(c,-3,-4,6,5);r(c,1,-6,3,4);r(s.name==='Duck'?'#d8a24a':'#d9a04a',4,-4,2,1);if(s.name==='Chicken'){r('#bc5141',1,-7,3,1);r('#bc5141',3,-3,1,2)}else{r('#537e62',1,-6,3,3);r('#f0e7cf',0,-3,3,1)}r('#272922',3,-5,1,1);r(light,-2,-3,3,2);r('#b48743',-1,1,1,2);r('#b48743',1,1,1,2);ctx.restore();return}
  const big=['bear','cow','elephant'].includes(s.body),h=big?6:4;
  r(d,-5,-h,10,h+2);r(c,-4,-h-1,8,h+1);r(light,-3,-h,5,1);
  r(d,-3,0,2,3+(phase%2));r(d,2,0,2,4-(phase%2));
  r(c,3,-h-2,4,4);r(d,6,-h,1,2);r('#161b18',5,-h-1,1,1);
  r(c,-6,-h+1,2,2);
+ r('#ffffff30',-3,-h+1,2,1);r('#00000025',-4,-1,8,1);r('#e9d8bf',4,-h,2,1);r('#ffffff',5,-h-1,1,1);r(d,6,-h,1,1);
+ if(s.body==='bear'){r(c,2,-h-3,2,2);r(c,5,-h-3,2,2);r('#a68b70',5,-h+1,2,1)}
  if(s.body==='rabbit'){r(c,3,-h-6,1,5);r(c,5,-h-6,1,5);r('#eee3d4',-6,-h,2,2)}
  if(s.body==='deer'){r('#71543c',3,-h-6,1,4);r('#71543c',5,-h-6,1,4);r('#71543c',2,-h-5,5,1)}
  if(['fox','wolf'].includes(s.body)){r(c,3,-h-4,1,3);r(c,5,-h-4,1,3);r(c,-8,-h,4,3);r('#e6d9c1',-8,-h,2,2)}
  if(s.body==='sheep'){r('#f1eadb',-4,-h-2,7,4);r('#c7c2b4',-3,-h+1,6,2)}
  if(s.body==='cow'){r('#56483b',-3,-h,3,3);r('#e9d8b4',3,-h-3,1,2)}
  if(s.body==='elephant'){r(c,6,-h,2,6);r('#70777e',2,-h-1,3,5)}
- if(s.body==='turtle'){r('#4e6940',-5,-h-1,9,5);r('#a6b16b',-3,-h,5,2)}
+ if(s.body==='turtle'){r('#4e6940',-5,-h-1,9,5);r('#a6b16b',-3,-h,5,2);r('#334e32',-1,-h,1,3);r('#334e32',-4,-h+1,7,1)}
  ctx.restore();
 }
 export function renderLife(ctx,w,camera,time){
