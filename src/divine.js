@@ -6,11 +6,11 @@ export const lawNames={animals:'Animal simulation',humans:'Human simulation',cli
 export function initDivine(w){w.laws={animals:true,humans:true,climate:true,civilisation:true,...w.laws};return w}
 const effects=[];
 export function divine(w,p,x,y,r,shape){
- const inside=(a,b)=>shape==='square'?Math.abs(a-x)<=r+.5&&Math.abs(b-y)<=r+.5:Math.hypot(a-x,b-y)<=r+.5;
+ const inside=(a,b)=>shape==='square'?Math.abs(a-x-.5)<=r+.5&&Math.abs(b-y-.5)<=r+.5:Math.hypot(a-x-.5,b-y-.5)<=r+.5;
  let count=0;
  if(['heal','feed','youth','mutate','bless'].includes(p.divine)){
  for(const a of [...w.animals,...w.humans]){
- if(!inside(a.x,a.y))continue;
+ if(a.health<=0||!inside(a.x,a.y))continue;
  if(p.divine==='heal')a.health=100;
  if(p.divine==='feed')a.hunger=0;
  if(p.divine==='youth')a.age=Math.max(0,a.age-5);
@@ -22,7 +22,7 @@ export function divine(w,p,x,y,r,shape){
  for(const v of w.villages)if(inside(v.x,v.y)){v.research=(v.research||0)+10;count++}
  }else{
  for(let b=Math.max(0,y-r);b<=Math.min(SIZE-1,y+r);b++)for(let a=Math.max(0,x-r);a<=Math.min(SIZE-1,x+r);a++){
- if(!inside(a,b))continue;const i=b*SIZE+a,t=w.grid[i];if(t<3||t===5||t===6)continue;
+ if(!inside(a+.5,b+.5))continue;const i=b*SIZE+a,t=w.grid[i];if(t<3||t===5||t===6)continue;
  if(p.divine==='grow'&&vegetation[t])w.trees[i]=vegetation[t];
  if(p.divine==='restore')w.moisture[i]=180;
  count++;
