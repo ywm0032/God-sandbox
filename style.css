@@ -10,3 +10,20 @@ footer{max-width:100%;padding:5px;gap:4px;background:repeating-linear-gradient(0
 #tool-info{white-space:nowrap;color:#e5c77e}
 button:disabled{opacity:.45;cursor:default}
 @media(max-width:600px){header{font-size:11px;padding:4px}footer{border-width:3px}#brushes button{min-width:62px}#start{max-height:85vh;overflow:auto}}
+
+#toolbar{--slot:66px;left:50%;right:auto;transform:translateX(-50%);width:min(100%,1040px);padding:7px;border:4px solid #30372f;border-top-color:#939b85;background:repeating-linear-gradient(135deg,#485044 0 4px,#464e42 4px 8px);box-shadow:inset 0 3px #697360,0 -4px #171e1955}
+#toolbar #categories{position:absolute;bottom:100%;left:0;right:0;display:flex;overflow-x:auto;gap:3px;align-items:end}
+#categories button{flex:1;min-width:64px;min-height:38px;padding:6px;background:#454d41;border:0;clip-path:polygon(8% 0,92% 0,100% 22%,100% 100%,0 100%,0 22%);box-shadow:inset 0 4px #929981,inset 0 8px #626c59,inset 0 -4px #2b322a;color:#e9e6cf;text-transform:uppercase;font-size:11px}
+#categories button[aria-pressed=true]{background:#ad513b;box-shadow:inset 0 4px #f0a16a,inset 0 8px #cf6d4d,inset 0 -4px #71382c}
+#toolbar .power-deck{display:grid;grid-template-columns:var(--slot) minmax(0,1fr);gap:7px;overflow:visible}
+#toolbar .sim-controls{display:grid;grid-template-rows:repeat(2,var(--slot));gap:4px;overflow:visible}
+#toolbar #brushes{display:grid;grid-template-rows:repeat(2,var(--slot));grid-auto-flow:column;grid-auto-columns:var(--slot);gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#brushes button,.sim-controls button{min-width:0;min-height:0;padding:3px;border:0;background:repeating-linear-gradient(145deg,#252c28 0 12px,#29312b 12px 14px,#252c28 14px 24px);box-shadow:inset 0 3px #151c18,inset 3px 0 #171e19,inset 0 -3px #737b66,inset -3px 0 #626b59;align-content:center;color:#e9dfc1;text-shadow:1px 2px #111;white-space:normal;font-size:10px;overflow:hidden}
+#brushes button[aria-pressed=true]{background:#524b32;box-shadow:inset 0 0 0 3px #e5bf72,inset 0 0 0 6px #86653c}
+#brushes .power-icon{width:36px;height:36px;filter:drop-shadow(2px 2px 0 #101510)}
+.sim-controls button{color:#9de2e5}
+#toolbar #brush-settings,#toolbar .utility-controls{background:#353e34;padding:3px;gap:5px;align-items:center}
+#toolbar .utility-controls button{min-height:30px;padding:4px 12px}
+#stats{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media(max-width:600px){#toolbar{--slot:52px;padding:4px}#brushes .power-icon{width:26px;height:26px}#brushes button{font-size:9px}#categories button{min-height:32px}}
+@media(max-height:480px){#toolbar{--slot:44px}#brushes .power-icon{width:22px;height:22px}}
