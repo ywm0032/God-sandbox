@@ -4,7 +4,7 @@ export const weatherTypes=['Clear','Rain','Snow','Fog','Storm','Drought','Automa
 export const seasons=['Spring','Summer','Autumn','Winter'];
 export function initClimate(w){
  w.climate??={type:'Clear',automatic:true,remaining:15,elapsed:0,season:0,plantClock:0,cycle:0};
- return w;
+ w.snow??=new Array(SIZE*SIZE).fill(0);return w;
 }
 export function setWeather(w,type){
  const c=w.climate;c.automatic=type==='Automatic';
@@ -24,6 +24,8 @@ export function tickClimate(w,dt){
  for(let j=0;j<600;j++){
  const i=(c.cycle*601+j*43)%(SIZE*SIZE),t=w.grid[i];
  if(t<3||t===5||t===6)continue;
+ const temperature=24-Math.abs(Math.floor(i/SIZE)/SIZE-.5)*30-w.elevation[i]*.06+(c.season===3?-15:c.season===1?8:0);
+ w.snow[i]=Math.max(0,Math.min(10,(w.snow[i]||0)+(c.type==='Snow'&&temperature<2?1:temperature>3?-1:0)));
  const m=w.moisture[i];
  w.moisture[i]=Math.max(0,Math.min(255,m+(wet?5:c.type==='Drought'?-8:-1)));
  const r=hash(i,c.cycle,w.seed);
