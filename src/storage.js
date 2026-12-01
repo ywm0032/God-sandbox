@@ -1,0 +1,11 @@
+import {SIZE,load} from './world.js';
+const key='god-sandbox-worlds-v2';
+const arrays=['grid','trees','elevation','moisture'];
+export function encode(w){const data={...w};for(const k of arrays)data[k]=Array.from(w[k]);return JSON.stringify({version:2,world:data})}
+export function decode(raw){const parsed=JSON.parse(raw),w=parsed.world||parsed;if(!w||!Number.isFinite(w.seed)||!Number.isFinite(w.day))throw Error('Invalid world');for(const k of arrays){if(!Array.isArray(w[k])||w[k].length!==SIZE*SIZE||w[k].some(n=>!Number.isInteger(n)||n<0||n>255))throw Error('Invalid terrain');w[k]=Uint8Array.from(w[k])}if(w.grid.some(n=>n>12)||w.trees.some(n=>n>8))throw Error('Unknown terrain');for(const k of ['animals','humans','villages'])if(w[k]!==undefined&&!Array.isArray(w[k]))throw Error('Invalid population');return w}
+function read(){return JSON.parse(localStorage.getItem(key)||'{}')}
+export function listWorlds(){return Object.entries(read()).map(([id,v])=>({id,name:v.name,updated:v.updated})).sort((a,b)=>b.updated-a.updated)}
+export function store(w,id,name){const all=read();all[id]={name,updated:Date.now(),data:encode(w)};localStorage.setItem(key,JSON.stringify(all))}
+export function openWorld(id){const v=read()[id];return v?decode(v.data):load()}
+export function removeWorld(id){const all=read();delete all[id];localStorage.setItem(key,JSON.stringify(all))}
+export function exportWorld(w,name){const url=URL.createObjectURL(new Blob([encode(w)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=(name||'world').replace(/[^a-z0-9_-]/gi,'_')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
