@@ -5,7 +5,7 @@ const thresholds=[0,15,45,100,220,450,900,1800];
 const colors=['#d8a45c','#71b9c7','#b88bc7','#8dbb68','#d78079'];
 const names=['Alder','Solmere','Northvale','Ember','Silverwood','Dawnreach'];
 const valid=(w,x,y)=>x>=0&&y>=0&&x<SIZE&&y<SIZE&&[3,4,9,11,12].includes(w.grid[Math.floor(y)*SIZE+Math.floor(x)]);
-export function initCivilisation(w){w.civilClock??=0;w.history??=[];return w}
+export function initCivilisation(w){w.civilClock??=0;w.history??=[];w.relations??={};return w}
 function event(w,message){w.history.push({day:Math.floor(w.day),message});if(w.history.length>100)w.history.shift()}
 export function tickCivilisation(w,dt){
  w.civilClock+=dt;if(w.civilClock<2)return;w.civilClock-=2;
@@ -23,7 +23,7 @@ export function tickCivilisation(w,dt){
  if(next>v.ageIndex){v.ageIndex=next;event(w,v.kingdom+' entered '+ages[next])}
  v.birthClock+=2;
  v.tradeClock=(v.tradeClock||0)+2;
- if(v.tradeClock>=20){v.tradeClock=0;for(const other of w.villages){if(other.id===v.id||Math.hypot(v.x-other.x,v.y-other.y)>35||!w.humans.some(h=>h.village===other.id))continue;if(v.food>20&&other.food<8&&other.wood>=2){v.food-=4;other.food+=4;other.wood-=2;v.wood+=2;event(w,v.kingdom+' traded with '+(other.kingdom||other.name));break}}}
+ if(v.tradeClock>=20){v.tradeClock=0;for(const other of w.villages){if(other.id===v.id||Math.hypot(v.x-other.x,v.y-other.y)>35||!w.humans.some(h=>h.village===other.id))continue;if(v.food>20&&other.food<8&&other.wood>=2){v.food-=4;other.food+=4;other.wood-=2;v.wood+=2;const key=[v.id,other.id].sort((a,b)=>a-b).join(':');const relation=w.relations[key]??={trust:0,status:'Neutral'};relation.trust=Math.min(100,relation.trust+10);if(relation.trust>=30&&relation.status!=='Allied'){relation.status='Allied';event(w,v.kingdom+' formed an alliance with '+(other.kingdom||other.name))}event(w,v.kingdom+' traded with '+(other.kingdom||other.name));break}}}
  const adults=people.filter(h=>h.age>=18&&h.age<55&&h.health>60);
  if(w.laws?.humans!==false&&v.birthClock>=30&&adults.length>=2&&people.length<v.houses.length*4+2&&v.food>=8&&w.humans.length<200){
  const child=human(w,v.x,v.y);if(child){child.village=v.id;child.age=0;child.parents=adults.slice(0,2).map(h=>h.id);child.generation=1+Math.max(...adults.slice(0,2).map(h=>h.generation||0));v.food-=8;v.birthClock=0;event(w,'Birth in '+v.kingdom)}
